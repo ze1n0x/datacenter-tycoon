@@ -26,12 +26,14 @@ function Datacenter.create(player)
 	if not player.Parent then
 		-- Le joueur est parti pendant le chargement
 		DataService.save(player.UserId, state, true)
+		DataService.forget(player.UserId)
 		return nil
 	end
 	local index = PlotService.claim(player.UserId)
 	if not index then
 		Sync.toast(player, "Serveur plein : plus de parcelle disponible.", "error")
 		DataService.save(player.UserId, state, true)
+		DataService.forget(player.UserId)
 		return nil
 	end
 	local dc = {

@@ -63,13 +63,13 @@ function CameraController.toggle()
 			local function down(k)
 				return UserInputService:IsKeyDown(k)
 			end
-			if down(Enum.KeyCode.W) or down(Enum.KeyCode.Up) then
+			if down(Enum.KeyCode.W) or down(Enum.KeyCode.Z) or down(Enum.KeyCode.Up) then
 				move += Vector3.new(0, 0, -1)
 			end
 			if down(Enum.KeyCode.S) or down(Enum.KeyCode.Down) then
 				move += Vector3.new(0, 0, 1)
 			end
-			if down(Enum.KeyCode.A) or down(Enum.KeyCode.Left) then
+			if down(Enum.KeyCode.A) or down(Enum.KeyCode.Q) or down(Enum.KeyCode.Left) then
 				move += Vector3.new(-1, 0, 0)
 			end
 			if down(Enum.KeyCode.D) or down(Enum.KeyCode.Right) then
@@ -102,6 +102,16 @@ function CameraController.isActive()
 end
 
 function CameraController.start()
+	-- Si on change de parcelle (visite / retour) en vue aérienne, recentre la caméra
+	local lastPlot
+	Store.changed:connect(function(kind)
+		if kind == "state" and Store.ctx then
+			if active and lastPlot and lastPlot ~= Store.ctx.plotIndex then
+				focus = plotCenter()
+			end
+			lastPlot = Store.ctx.plotIndex
+		end
+	end)
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if processed then
 			return

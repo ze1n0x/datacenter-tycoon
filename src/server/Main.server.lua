@@ -16,6 +16,7 @@ local Datacenter = require(script.Parent.Core.Datacenter)
 local WorldBuilder = require(script.Parent.World.WorldBuilder)
 local LeaderboardService = require(script.Parent.Systems.LeaderboardService)
 local CosmeticSystem = require(script.Parent.Systems.CosmeticSystem)
+local DataService = require(script.Parent.Persistence.DataService)
 
 Remotes.init()
 Sync.init()
@@ -90,14 +91,15 @@ game:BindToClose(function()
 		task.spawn(function()
 			pcall(function()
 				if dc.loadOk then
-					require(script.Parent.Persistence.DataService).save(dc.ownerId, dc.state, true)
+					DataService.save(dc.ownerId, dc.state, true)
 				end
 			end)
 			pending -= 1
 		end)
 	end
 	local t = os.clock()
-	while pending > 0 and os.clock() - t < 25 do
+	-- Attend aussi les sauvegardes déjà lancées par PlayerRemoving (le datacenter n'est alors plus dans le Registry)
+	while (pending > 0 or DataService.pendingWrites() > 0) and os.clock() - t < 25 do
 		task.wait(0.2)
 	end
 end)

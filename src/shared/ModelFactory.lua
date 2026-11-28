@@ -140,6 +140,7 @@ local function buildRack(m, def, opts, skin)
 	local l = led(m, "RackLed", Vector3.new(0.3, 0.3, 0.1), CFrame.new(w / 2 - 0.5, h - 0.5, -d / 2 + 0.2), false)
 	l.Color = skin.accent
 	l:SetAttribute("LedBase", skin.accent)
+	l:SetAttribute("Accent", skin.accent)
 	l:SetAttribute("Main", true)
 end
 
@@ -232,7 +233,7 @@ local function buildDeco(m, itemId)
 		t.Parent = g
 	elseif itemId == "decor_trophy" then
 		part(m, "Case", Vector3.new(4, 5, 1.6), CFrame.new(0, 2.5, 0), Color3.fromRGB(180, 220, 255), Enum.Material.Glass, { Transparency = 0.6 })
-		part(m, "Cup", Vector3.new(1.2, 1.8, 1.2), CFrame.new(0, 1.9, 0), Color3.fromRGB(255, 205, 70), Enum.Material.Metal, { Shape = Enum.PartType.Cylinder })
+		part(m, "Cup", Vector3.new(1.8, 1.2, 1.2), CFrame.new(0, 1.9, 0) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(255, 205, 70), Enum.Material.Metal, { Shape = Enum.PartType.Cylinder })
 	end
 end
 
@@ -327,7 +328,7 @@ function ModelFactory.applyStates(model, rackStatus, states)
 			end
 			local c = ModelFactory.STATUS_COLORS[status] or ModelFactory.STATUS_COLORS.offline
 			if d:GetAttribute("Main") and status == "ok" then
-				c = d:GetAttribute("LedBase") or c
+				c = d:GetAttribute("Accent") or c
 			end
 			d.Color = c
 			if d:GetAttribute("LedBase") ~= nil or d:GetAttribute("ServerId") ~= nil then

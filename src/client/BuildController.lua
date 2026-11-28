@@ -61,11 +61,22 @@ local function mouseGround()
 	local cam = Workspace.CurrentCamera
 	local pos = UserInputService:GetMouseLocation()
 	local ray = cam:ViewportPointToRay(pos.X, pos.Y)
+	-- Seuls les sols comptent (les murs, luminaires et enseignes ne doivent pas masquer le sol)
+	local floors = {}
+	for _, room in ipairs(folder.Rooms:GetChildren()) do
+		local f = room:FindFirstChild("Floor")
+		if f then
+			table.insert(floors, f)
+		end
+	end
+	if #floors == 0 then
+		return nil
+	end
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Include
-	params.FilterDescendantsInstances = { folder.Rooms }
+	params.FilterDescendantsInstances = floors
 	local res = Workspace:Raycast(ray.Origin, ray.Direction * 600, params)
-	if res and res.Instance.Name == "Floor" then
+	if res then
 		return res.Position
 	end
 	return nil
@@ -212,7 +223,10 @@ local function update()
 		end
 		local c = Layout.cellToWorld(Store.ctx.plotIndex, roomIdx, x, z, def.size[1], def.size[2], rot)
 		ModelFactory.place(ghost, c + Vector3.new(0, 0.1, 0), rot)
-		ModelFactory.tintGhost(ghost, ok and GOOD or BAD)
+		if ghost:GetAttribute("Tinted") ~= ok then
+			ModelFactory.tintGhost(ghost, ok and GOOD or BAD)
+			ghost:SetAttribute("Tinted", ok)
+		end
 		ghost:SetAttribute("Valid", ok)
 		ghost:SetAttribute("Room", roomIdx)
 		ghost:SetAttribute("CellX", x)
@@ -228,13 +242,9 @@ local function update()
 	end
 end
 
-local function onClick()
+local function doClick()
 	local build = Store.build
-	if not build or busy or not Store.state then
-		return
-	end
 	local kind = build.kind
-	busy = true
 	if kind == "place" and ghost and ghost.Parent and ghost:GetAttribute("Valid") then
 		Net.act("build.place", {
 			type = build.item, room = ghost:GetAttribute("Room"),
@@ -264,7 +274,7 @@ local function onClick()
 			local ok, refund = Net.act("build.remove", { id = m:GetAttribute("BuildingId") })
 			if ok then
 				setHover(nil)
-				Store.toast(string.format("Équipement vendu (+$%d)", refund or 0), "ok")
+				Store.toast(string.format("Équipement vendu (+$%d)", math.floor(refund or 0)), "ok")
 			end
 		end
 	elseif kind == "link" then
@@ -283,7 +293,7 @@ local function onClick()
 			else
 				local ok, cost = Net.act("build.link", { from = linkFrom, to = id, cable = build.cable })
 				if ok then
-					Store.toast(string.format("Câble posé (-$%d)", cost or 0), "ok")
+					Store.toast(string.format("Câble posé (-$%d)", math.floor(cost or 0)), "ok")
 				end
 				linkFrom = nil
 			end
@@ -297,7 +307,18 @@ local function onClick()
 			end
 		end
 	end
+end
+
+local function onClick()
+	if not Store.build or busy or not Store.state then
+		return
+	end
+	busy = true
+	local ok, err = pcall(doClick)
 	busy = false
+	if not ok then
+		warn("[BuildController] " .. tostring(err))
+	end
 end
 
 function BuildController.start()

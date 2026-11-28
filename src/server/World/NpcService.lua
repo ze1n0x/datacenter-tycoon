@@ -42,6 +42,11 @@ local function createNpc(dc, emp)
 	if not ok or not model then
 		return nil
 	end
+	if not dc.folder then
+		-- Le datacenter a été détruit pendant la création (le joueur est parti)
+		model:Destroy()
+		return nil
+	end
 	model.Name = "Employee_" .. emp.id
 	local hum = model:FindFirstChildOfClass("Humanoid")
 	if hum then
@@ -143,6 +148,13 @@ function NpcService.step(dc)
 	end
 	local now = os.clock()
 	for _, npc in pairs(dc.npcs) do
+		-- Arrivé à destination : retour à l'animation d'attente
+		if npc.hum and npc.model.Parent and npc.anims.walk and npc.anims.walk.IsPlaying and npc.hum.MoveDirection.Magnitude < 0.05 then
+			npc.anims.walk:Stop()
+			if npc.anims.idle and not npc.anims.idle.IsPlaying then
+				npc.anims.idle:Play()
+			end
+		end
 		if npc.hum and npc.model.Parent and now >= npc.nextMove then
 			local role = npc.emp.role
 			local target

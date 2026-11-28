@@ -18,7 +18,7 @@ local UI = require(script.Parent.UI)
 local T = UI.theme
 
 local gui = script.Parent
-local viewport = Workspace.CurrentCamera.ViewportSize
+local viewport = (Workspace.CurrentCamera or Workspace:WaitForChild("Camera")).ViewportSize
 local compact = viewport.X < 1000
 
 local root = UI.frame(gui, { size = UDim2.fromScale(1, 1), color = T.bg })
@@ -30,11 +30,12 @@ root.Name = "Root"
 --------------------------------------------------------------------------------
 local top = UI.frame(root, { size = UDim2.new(1, 0, 0, 56), color = T.surface })
 top.Name = "TopBar"
-local topLine = UI.frame(top, { size = UDim2.new(1, 0, 0, 2), position = UDim2.new(0, 0, 1, -2), color = T.accent })
-UI.accent(topLine, "BackgroundColor3")
 local topLayout = UI.listLayout(top, 0, true)
 topLayout.VerticalAlignment = Enum.VerticalAlignment.Center
 UI.pad(top, 12, 0, 12, 2)
+-- Filet d'accent sous la barre (hors du layout de la barre)
+local topLine = UI.frame(root, { size = UDim2.new(1, 0, 0, 2), position = UDim2.new(0, 0, 0, 54), color = T.accent })
+UI.accent(topLine, "BackgroundColor3")
 
 local live = {} -- clé -> { value = TextLabel, sub = TextLabel?, bar = ? }
 
@@ -98,9 +99,12 @@ nav.Name = "Nav"
 UI.pad(nav, 8, 10, 8, 8)
 UI.listLayout(nav, 4)
 
+nav.Active = true -- les clics sur l'interface ne doivent pas traverser vers le monde (construction)
+top.Active = true
 local panelFrame = UI.frame(root, { size = UDim2.new(0, panelWidth, 1, -128), position = UDim2.new(0, 176, 0, 64), color = T.surface, round = true, stroke = true })
 panelFrame.Name = "Panel"
 panelFrame.Visible = false
+panelFrame.Active = true
 local panelTitle = UI.text(panelFrame, "", { size = 15, bold = true, h = 40, position = UDim2.new(0, 14, 0, 0), width = UDim2.new(1, -60, 0, 40) })
 UI.button(panelFrame, "✕", function()
 	panelFrame.Visible = false
@@ -206,6 +210,7 @@ _G.DCTOpenPanel = openPanel
 --------------------------------------------------------------------------------
 local hint = UI.frame(root, { size = UDim2.new(0, 520, 0, 40), position = UDim2.new(0.5, 90, 1, -52), anchor = Vector2.new(0.5, 0), color = T.surface, round = true, stroke = true })
 hint.Visible = false
+hint.Active = true
 local hintText = UI.text(hint, "", { size = 12, h = 40, position = UDim2.new(0, 14, 0, 0), width = UDim2.new(1, -110, 1, 0) })
 UI.button(hint, "Terminer", function()
 	Store.setBuild(nil)
@@ -247,7 +252,10 @@ Store.toasts:connect(function(text, kind)
 	end
 	local f = UI.frame(toastHost, { size = UDim2.new(1, 0, 0, 0), color = T.surface2, round = true, stroke = true, auto = true })
 	f.BackgroundTransparency = 1
-	local bar = UI.frame(f, { size = UDim2.new(0, 3, 1, 0), color = color })
+	local sk = f:FindFirstChildOfClass("UIStroke")
+	if sk then
+		sk.Color = color
+	end
 	local lbl = UI.text(f, text, { size = 12, width = UDim2.new(1, -20, 0, 0) })
 	lbl.Position = UDim2.new(0, 14, 0, 0)
 	UI.pad(f, 0, 8, 0, 8)
@@ -355,3 +363,13 @@ Store.changed:connect(function(kind)
 		end
 	end
 end)
+
+-- Si l'état est déjà arrivé avant le démarrage de cette interface, on l'affiche tout de suite
+if Store.state then
+	applyTheme()
+	updateCtx()
+	updateTop(Store.sim)
+	if not current then
+		openPanel("dashboard")
+	end
+end

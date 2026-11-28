@@ -48,6 +48,7 @@ function Panel.render(body, ctx)
 	local row = UI.frame(body, { size = UDim2.new(1, 0, 0, 0), auto = true, color = T.surface })
 	row.BackgroundTransparency = 1
 	local grid = Instance.new("UIGridLayout")
+	grid.SortOrder = Enum.SortOrder.LayoutOrder
 	grid.CellSize = UDim2.new(0, 118, 0, 28)
 	grid.CellPadding = UDim2.new(0, 4, 0, 4)
 	grid.Parent = row
