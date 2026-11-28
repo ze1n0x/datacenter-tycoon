@@ -118,6 +118,11 @@ function Dashboard.render(body, ctx)
 			local b = UI.bar(row, { size = UDim2.new(1, -20, 0, 5), color = tcol })
 			b.frame.Position = UDim2.new(0, 10, 0, 30)
 			b.set((r.temp - 18) / 50, tcol)
+			if r.tripped then
+				UI.button(row, "Redémarrer", function()
+					Net.act("hw.rebootRoom", { room = i }, "Salle redémarrée")
+				end, { size = UDim2.new(0, 84, 0, 20), position = UDim2.new(0.4, 0, 0, 22), style = "ok", disabled = not Store.can(2) })
+			end
 			UI.text(row, string.format("chaleur %s · refroidissement %s", Util.formatPower(r.heatKW * 1000), Util.formatPower(r.coolKW * 1000)), { size = 10, color = T.muted, h = 12, position = UDim2.new(0, 10, 0, 18), width = UDim2.new(1, -20, 0, 12), wrap = false })
 		end
 

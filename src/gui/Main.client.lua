@@ -48,7 +48,9 @@ local function kpi(key, title, width)
 	live[key] = { value = v, sub = sub }
 end
 
-local wide = compact and 112 or 136
+-- Largeur des indicateurs adaptée à l'écran (la barre ne déborde plus)
+local ctxWidth = compact and 0 or 220
+local wide = math.clamp(math.floor((viewport.X - 24 - 150 - ctxWidth + 26) / 7), 78, 136)
 kpi("money", "ARGENT", wide + 14)
 kpi("income", "REVENUS / H", wide)
 kpi("power", "ÉLECTRICITÉ", wide)
@@ -62,7 +64,7 @@ local statusLabel = UI.text(statusPill, "SYSTÈME", { size = 12, bold = true, h 
 live.status = { value = statusLabel, pill = statusPill }
 
 -- Qui consulte-t-on ? (propriétaire / visite)
-local ctxLabel = UI.text(top, "", { size = 11, color = T.muted, h = 40, width = UDim2.new(0, 220, 1, 0), align = Enum.TextXAlignment.Right })
+local ctxLabel = UI.text(top, "", { size = 11, color = T.muted, h = 40, width = UDim2.new(0, ctxWidth, 1, 0), align = Enum.TextXAlignment.Right })
 
 --------------------------------------------------------------------------------
 -- Panneaux

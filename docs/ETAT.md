@@ -23,3 +23,14 @@ il n'a jamais été exécuté. Attendez-vous à quelques erreurs de syntaxe / d'
 - Tactile/mobile : l'interface et la construction sont pensées pour souris + clavier.
 - Pas de progression hors-ligne (le datacenter n'est simulé que si son propriétaire est connecté).
 - À étudier : équipes persistantes pour un datacenter partagé même sans le propriétaire (MessagingService + DataStore partagé).
+
+## Erreurs restantes / défauts connus (relecture du 2026-11-29)
+- Aucun test réel : voir docs/TESTS.md.
+- Panneau Réseau : l'indentation visuelle rack/switch est ignorée.
+- Techniciens : se placent à l'arrière du rack, sans pathfinding.
+- Déplacer un équipement ne refacture pas la longueur de câble.
+- Bonus d'employés linéaires (le texte parle de rendements décroissants).
+- Panneau Social : liste des coopérants non rafraîchie quand un joueur arrive.
+- Cartes d'alerte du tableau de bord : barres de couleur à vérifier visuellement.
+- Sim.step initial (création du datacenter) sans pcall.
+- Équilibrage non réglé.

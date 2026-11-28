@@ -93,6 +93,10 @@ local actions = {
 	["employee.hire"] = { MANAGER, function(_, dc, p) return EmployeeSystem.hire(dc, p) end },
 	["employee.fire"] = { MANAGER, function(_, dc, p) return EmployeeSystem.fire(dc, p) end },
 	["employee.refresh"] = { MANAGER, function(_, dc)
+		if os.clock() - (dc.lastCandRefresh or -1e9) < 15 then
+			return false, "Liste récemment actualisée, patientez quelques secondes"
+		end
+		dc.lastCandRefresh = os.clock()
 		EmployeeSystem.refresh(dc, true)
 		return true
 	end },

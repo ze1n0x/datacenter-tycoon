@@ -57,7 +57,7 @@ node("cool_immersion", "cooling", "Refroidissement par immersion", "+25% de refr
 -- Réseau
 node("net_10g", "network", "Réseau 10 Gigabit", "-10% de latence.", 2200, 60, 2, {}, { latMult = 0.9 })
 node("net_100g", "network", "Réseau 100 Gigabit", "Débloque le routeur 100G, la fibre OM4 et les switches 48 ports.", 55000, 160, 3, { "net_10g" }, { netMult = 1.05, latMult = 0.92 })
-node("net_400g", "network", "Réseau 400 Gigabit", "Débloque le backbone 400G et la fibre OS2.", 1200000, 380, 5, { "net_100g" }, { netMult = 1.08, latMult = 0.9 })
+node("net_400g", "network", "Réseau 400 Gigabit", "Débloque le switch cœur 400G et la fibre OS2 (le routeur backbone demande le niveau 5).", 1200000, 380, 4, { "net_100g" }, { netMult = 1.08, latMult = 0.9 })
 node("qos", "network", "Qualité de service (QoS)", "+6% de bande passante utile.", 28000, 120, 3, { "net_10g" }, { netMult = 1.06 })
 
 -- Automatisation
