@@ -11,7 +11,7 @@ Tiers.list = {
 		desc = "Quelques serveurs dans un garage. Il faut survivre aux factures.",
 		rooms = 1, maxRoom = 8, employees = 2, demand = 1, upkeepMult = 1,
 		cost = 0, needServers = 0, needEarned = 0,
-		style = { floor = Color3.fromRGB(86, 88, 92), wall = Color3.fromRGB(120, 110, 96), trim = Color3.fromRGB(90, 90, 96), material = Enum.Material.Concrete, wallMat = Enum.Material.CorrugatedMetal },
+		style = { floor = Color3.fromRGB(86, 88, 92), wall = Color3.fromRGB(120, 110, 96), trim = Color3.fromRGB(90, 90, 96), material = Enum.Material.Concrete, wallMat = Enum.Material.CorrodedMetal },
 	},
 	{
 		id = 2, name = "Petit centre de données", short = "Petit DC",

@@ -74,7 +74,10 @@ end
 function HardwareSystem.removeServer(dc, p)
 	local st = dc.state
 	local rack = type(p) == "table" and getRack(st, p.rack)
-	local srv, idx = rack and getServer(rack, p.server)
+	local srv, idx
+	if rack then
+		srv, idx = getServer(rack, p.server)
+	end
 	if not srv then
 		return false, "Serveur introuvable"
 	end

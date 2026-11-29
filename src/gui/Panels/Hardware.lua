@@ -72,7 +72,11 @@ local function componentSection(parent, rack, srv, canEdit)
 		UI.text(head, string.format("%s (%d/%d)", c.title, used, max), { size = 12, bold = true, h = 24, width = UDim2.new(0, 190, 0, 24), wrap = false })
 		if max > 0 then
 			UI.button(head, view.cat == c.cat and "Fermer" or "+ Installer", function()
-				view.cat = (view.cat == c.cat) and nil or c.cat
+				if view.cat == c.cat then
+					view.cat = nil
+				else
+					view.cat = c.cat
+				end
 				Store.changed:fire("state")
 			end, { h = 22, disabled = not canEdit or used >= max, textSize = 11 })
 		end
@@ -177,7 +181,11 @@ local function rackDetail(body, rack)
 			end, { disabled = not canEdit })
 		end
 		UI.button(row, view.server == srv.id and "Masquer les composants" or "Composants", function()
-			view.server = (view.server == srv.id) and nil or srv.id
+			if view.server == srv.id then
+				view.server = nil
+			else
+				view.server = srv.id
+			end
 			view.cat = nil
 			Store.changed:fire("state")
 		end)
