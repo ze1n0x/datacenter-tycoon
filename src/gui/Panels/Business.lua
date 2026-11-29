@@ -55,7 +55,7 @@ function Panel.render(body, ctx)
 					Net.act("svc.set", { id = s.id, enabled = not cfg.enabled })
 				end, { style = cfg.enabled and "ok" or "ghost", size = UDim2.new(0, 80, 0, 22), position = UDim2.new(1, -80, 0, 0), disabled = not canEdit })
 			end
-			UI.text(c, s.desc, { size = 11, color = Color3.fromRGB(170, 180, 194) })
+			UI.text(c, s.desc, { size = 11, color = T.text })
 			UI.text(c, "Un lot : " .. needText(s.need) .. " → " .. Util.formatMoney(s.price) .. "/h", { size = 11, color = T.muted })
 			if not unlocked then
 				local why = st.tier < s.tier and ("Niveau requis : " .. Tiers.get(s.tier).short) or ("Recherche requise : " .. Research.get(s.req).name)

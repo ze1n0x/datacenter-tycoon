@@ -12,12 +12,13 @@ local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Catalog = require(Shared.Catalog)
 local Layout = require(Shared.Layout)
+local Palette = require(Shared.Palette)
 
 local NpcService = {}
 
 local MAX_NPC = 8
 local ROLE_COLORS = {
-	technician = Color3.fromRGB(255, 160, 40),
+	technician = Color3.fromRGB(255, 150, 50),
 	maintenance = Color3.fromRGB(255, 220, 60),
 	netengineer = Color3.fromRGB(70, 150, 255),
 	sysadmin = Color3.fromRGB(80, 220, 140),
@@ -27,15 +28,116 @@ local ROLE_COLORS = {
 local WALK_ANIM = "rbxassetid://507777826"
 local IDLE_ANIM = "rbxassetid://507766666"
 
+local SKINS = { Color3.fromRGB(255, 214, 180), Color3.fromRGB(240, 190, 150), Color3.fromRGB(198, 146, 108), Color3.fromRGB(141, 98, 72) }
+local ROLE_LABEL = {
+	technician = "🔧 Technicien",
+	maintenance = "🧹 Maintenance",
+	netengineer = "🌐 Ingénieur réseau",
+	sysadmin = "💻 Admin système",
+	manager = "📋 Gestionnaire",
+}
+local WAVE_ANIM = "rbxassetid://507770239"
+
+-- Soude une pièce décorative à une partie du corps (accessoire cartoon)
+local function attach(body, size, offset, color, shape, material)
+	local p = Instance.new("Part")
+	p.Size = size
+	p.Color = color
+	p.Material = material or Enum.Material.SmoothPlastic
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.Massless = true
+	if shape then
+		p.Shape = shape
+	end
+	p.CFrame = body.CFrame * offset
+	p.Parent = body.Parent
+	local w = Instance.new("WeldConstraint")
+	w.Part0 = body
+	w.Part1 = p
+	w.Parent = p
+	return p
+end
+
+-- Tenue reconnaissable par métier : casque, casquette, lunettes, antenne, cravate
+local function dress(model, role)
+	local head = model:FindFirstChild("Head")
+	local torso = model:FindFirstChild("UpperTorso") or model:FindFirstChild("Torso")
+	if not head then
+		return
+	end
+	local Ball, Cyl = Enum.PartType.Ball, Enum.PartType.Cylinder
+	if role == "technician" then
+		attach(head, Vector3.new(2.3, 1.5, 2.3), CFrame.new(0, 0.55, 0), Palette.yellow, Ball)
+		attach(head, Vector3.new(0.3, 2.6, 2.6), CFrame.new(0, 0.2, 0) * CFrame.Angles(0, 0, math.pi / 2), Palette.yellow, Cyl)
+	elseif role == "maintenance" then
+		attach(head, Vector3.new(2.1, 1.1, 2.1), CFrame.new(0, 0.6, 0), Palette.mint, Ball)
+		attach(head, Vector3.new(1.6, 0.25, 1.1), CFrame.new(0, 0.35, -1.05), Palette.mint)
+	elseif role == "netengineer" then
+		attach(head, Vector3.new(0.3, 1.6, 0.3), CFrame.new(0.9, 1.2, 0), Palette.ink, Cyl)
+		attach(head, Vector3.new(0.7, 0.7, 0.7), CFrame.new(0.9, 2.1, 0), Palette.coral, Ball, Enum.Material.Neon)
+		for _, x in ipairs({ -0.4, 0.4 }) do
+			attach(head, Vector3.new(0.16, 0.8, 0.8), CFrame.new(x, 0.05, -0.62) * CFrame.Angles(0, math.pi / 2, 0), Palette.ink, Cyl)
+		end
+	elseif role == "sysadmin" then
+		for _, x in ipairs({ -0.4, 0.4 }) do
+			attach(head, Vector3.new(0.16, 0.85, 0.85), CFrame.new(x, 0.05, -0.62) * CFrame.Angles(0, math.pi / 2, 0), Palette.violet, Cyl)
+		end
+		attach(head, Vector3.new(0.9, 0.12, 0.12), CFrame.new(0, 0.05, -0.62), Palette.violet)
+	elseif role == "manager" and torso then
+		attach(torso, Vector3.new(0.5, 1.4, 0.2), CFrame.new(0, 0.1, -0.55), Palette.yellow)
+		attach(torso, Vector3.new(0.7, 0.45, 0.2), CFrame.new(0, 0.85, -0.55), Palette.yellow)
+	end
+end
+
+-- Étiquette flottante illustrée au-dessus de la tête
+local function nameTag(model, emp)
+	local head = model:FindFirstChild("Head")
+	if not head then
+		return
+	end
+	local b = Instance.new("BillboardGui")
+	b.Size = UDim2.fromOffset(190, 46)
+	b.StudsOffset = Vector3.new(0, 3.2, 0)
+	b.MaxDistance = 70
+	b.AlwaysOnTop = false
+	b.Parent = head
+	local t = Instance.new("TextLabel")
+	t.Size = UDim2.fromScale(1, 1)
+	t.BackgroundColor3 = Palette.cream
+	t.BackgroundTransparency = 0.05
+	t.TextColor3 = Palette.ink
+	t.Font = Enum.Font.FredokaOne
+	t.TextSize = 18
+	t.Text = (ROLE_LABEL[emp.role] or "") .. "\n" .. emp.name
+	t.Parent = b
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, 12)
+	c.Parent = t
+	local st = Instance.new("UIStroke")
+	st.Color = ROLE_COLORS[emp.role] or Palette.sky
+	st.Thickness = 3
+	st.Parent = t
+end
+
 local function createNpc(dc, emp)
 	local desc = Instance.new("HumanoidDescription")
 	local c = ROLE_COLORS[emp.role] or Color3.fromRGB(200, 200, 200)
 	desc.TorsoColor = c
 	desc.LeftArmColor = c
 	desc.RightArmColor = c
-	desc.HeadColor = Color3.fromRGB(235, 200, 170)
-	desc.LeftLegColor = Color3.fromRGB(40, 44, 60)
-	desc.RightLegColor = Color3.fromRGB(40, 44, 60)
+	desc.HeadColor = SKINS[(#emp.id + #emp.name) % #SKINS + 1]
+	desc.LeftLegColor = Palette.ink
+	desc.RightLegColor = Palette.ink
+	-- Proportions rigolotes : grosse tête, corps compact
+	pcall(function()
+		desc.HeadScale = 1.3
+		desc.HeightScale = 0.92
+		desc.WidthScale = 1.05
+	end)
 	local ok, model = pcall(function()
 		return Players:CreateHumanoidModelFromDescription(desc, Enum.HumanoidRigType.R15)
 	end)
@@ -52,7 +154,7 @@ local function createNpc(dc, emp)
 	if hum then
 		hum.DisplayName = emp.name
 		hum.WalkSpeed = 9
-		hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.Subject
+		hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 	end
 	local ro = Layout.roomOrigin(dc.plotIndex, 1)
 	local room = dc.state.rooms[1]
@@ -64,18 +166,20 @@ local function createNpc(dc, emp)
 			root:SetNetworkOwner(nil)
 		end)
 	end
+	dress(model, emp.role)
+	nameTag(model, emp)
 	-- Animations
 	local animator = hum and (hum:FindFirstChildOfClass("Animator") or Instance.new("Animator", hum))
 	local anims = {}
 	if animator then
-		for name, id in pairs({ walk = WALK_ANIM, idle = IDLE_ANIM }) do
+		for name, id in pairs({ walk = WALK_ANIM, idle = IDLE_ANIM, wave = WAVE_ANIM }) do
 			local a = Instance.new("Animation")
 			a.AnimationId = id
 			local okA, track = pcall(function()
 				return animator:LoadAnimation(a)
 			end)
 			if okA then
-				track.Looped = true
+				track.Looped = name ~= "wave"
 				anims[name] = track
 			end
 		end
@@ -153,6 +257,9 @@ function NpcService.step(dc)
 			npc.anims.walk:Stop()
 			if npc.anims.idle and not npc.anims.idle.IsPlaying then
 				npc.anims.idle:Play()
+			end
+			if npc.anims.wave and math.random() < 0.3 then
+				npc.anims.wave:Play()
 			end
 		end
 		if npc.hum and npc.model.Parent and now >= npc.nextMove then

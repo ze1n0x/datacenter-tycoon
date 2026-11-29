@@ -1,17 +1,18 @@
 --[[
-	Interface principale : barre de supervision (tableau de bord), navigation, panneaux, toasts, aide à la construction.
-	Les panneaux (Panels/*) exposent render(body, ctx) ; ctx.live(fn) enregistre une mise à jour à 1 Hz.
+	Interface principale CARTOON : barre d'indicateurs illustrés, menu coloré à icônes, fenêtres à ouverture "rebond",
+	toasts à emojis, aide à la construction. Les panneaux (Panels/*) exposent render(body, ctx) ;
+	ctx.live(fn) enregistre une mise à jour à 1 Hz.
 ]]
 
-local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
-local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Util = require(Shared.Util)
 local Cosmetics = require(Shared.Cosmetics)
 local Tiers = require(Shared.Tiers)
+local Palette = require(Shared.Palette)
+local Catalog = require(Shared.Catalog)
 local Store = require(Shared.ClientCore.Store)
 
 local UI = require(script.Parent.UI)
@@ -21,66 +22,69 @@ local gui = script.Parent
 local viewport = (Workspace.CurrentCamera or Workspace:WaitForChild("Camera")).ViewportSize
 local compact = viewport.X < 1000
 
-local root = UI.frame(gui, { size = UDim2.fromScale(1, 1), color = T.bg })
+local root = UI.frame(gui, { size = UDim2.fromScale(1, 1) })
 root.BackgroundTransparency = 1
 root.Name = "Root"
 
 --------------------------------------------------------------------------------
--- Barre supérieure : indicateurs clés (live)
+-- Barre supérieure : indicateurs illustrés (en direct)
 --------------------------------------------------------------------------------
-local top = UI.frame(root, { size = UDim2.new(1, 0, 0, 56), color = T.surface })
+local TOP_H = 76
+local top = UI.frame(root, { size = UDim2.new(1, 0, 0, TOP_H), color = T.surface })
 top.Name = "TopBar"
-local topLayout = UI.listLayout(top, 0, true)
+top.Active = true -- les clics sur l'interface ne traversent pas vers le monde (construction)
+top.BackgroundTransparency = 0.04
+local topLayout = UI.listLayout(top, 6, true)
 topLayout.VerticalAlignment = Enum.VerticalAlignment.Center
-UI.pad(top, 12, 0, 12, 2)
--- Filet d'accent sous la barre (hors du layout de la barre)
-local topLine = UI.frame(root, { size = UDim2.new(1, 0, 0, 2), position = UDim2.new(0, 0, 0, 54), color = T.accent })
+UI.pad(top, 10, 0, 10, 4)
+-- Liseré d'accent sous la barre (hors du layout)
+local topLine = UI.frame(root, { size = UDim2.new(1, 0, 0, 5), position = UDim2.new(0, 0, 0, TOP_H - 5), color = T.accent, round = false })
 UI.accent(topLine, "BackgroundColor3")
 
-local live = {} -- clé -> { value = TextLabel, sub = TextLabel?, bar = ? }
+local live = {}
 
-local function kpi(key, title, width)
-	local f = UI.frame(top, { size = UDim2.new(0, width, 1, 0), color = T.surface })
-	f.BackgroundTransparency = 1
-	UI.text(f, title, { size = 10, bold = true, color = T.muted, h = 14, position = UDim2.new(0, 0, 0, 7), width = UDim2.new(1, -8, 0, 14), wrap = false })
-	local v = UI.text(f, "--", { size = 17, bold = true, h = 22, position = UDim2.new(0, 0, 0, 20), width = UDim2.new(1, -8, 0, 22), wrap = false })
-	local sub = UI.text(f, "", { size = 11, color = T.muted, h = 12, position = UDim2.new(0, 0, 0, 40), width = UDim2.new(1, -8, 0, 12), wrap = false })
-	live[key] = { value = v, sub = sub }
+local function chip(key, icon, title, width, color)
+	local f = UI.frame(top, { size = UDim2.new(0, width, 0, 62), color = T.card, round = 16, stroke = color })
+	local ic = UI.text(f, icon, { size = 22, h = 62, width = UDim2.new(0, 34, 1, 0), position = UDim2.new(0, 6, 0, 0), align = Enum.TextXAlignment.Center, wrap = false })
+	UI.text(f, title, { size = 9, bold = true, color = T.muted, h = 14, position = UDim2.new(0, 40, 0, 5), width = UDim2.new(1, -44, 0, 14), wrap = false })
+	local v = UI.text(f, "--", { size = 17, bold = true, h = 24, position = UDim2.new(0, 40, 0, 18), width = UDim2.new(1, -44, 0, 24), wrap = false })
+	local sub = UI.text(f, "", { size = 10, color = T.muted, h = 14, position = UDim2.new(0, 40, 0, 42), width = UDim2.new(1, -44, 0, 14), wrap = false })
+	live[key] = { value = v, sub = sub, icon = ic }
 end
 
--- Largeur des indicateurs adaptée à l'écran (la barre ne déborde plus)
-local ctxWidth = compact and 0 or 220
-local wide = math.clamp(math.floor((viewport.X - 24 - 150 - ctxWidth + 26) / 7), 78, 136)
-kpi("money", "ARGENT", wide + 14)
-kpi("income", "REVENUS / H", wide)
-kpi("power", "ÉLECTRICITÉ", wide)
-kpi("temp", "TEMPÉRATURE", wide - 20)
-kpi("servers", "SERVEURS", wide - 20)
-kpi("compute", "CALCUL", wide)
-kpi("bw", "BANDE PASSANTE", wide)
+local statusW = 132
+local ctxWidth = compact and 0 or 190
+local cw = math.clamp(math.floor((viewport.X - 20 - statusW - ctxWidth - 6 * 9) / 7), 88, 156)
+chip("money", "💰", "ARGENT", cw + 12, Palette.yellow)
+chip("income", "📈", "REVENUS / H", cw, Palette.mint)
+chip("power", "⚡", "ÉLECTRICITÉ", cw, Palette.orange)
+chip("temp", "🌡️", "TEMPÉRATURE", cw - 12, Palette.coral)
+chip("servers", "🖥️", "SERVEURS", cw - 12, Palette.electric)
+chip("compute", "🧠", "CALCUL", cw, Palette.violet)
+chip("bw", "🌐", "RÉSEAU", cw, Palette.turquoise)
 
-local statusPill = UI.frame(top, { size = UDim2.new(0, 150, 0, 34), color = T.surface3, round = true })
-local statusLabel = UI.text(statusPill, "SYSTÈME", { size = 12, bold = true, h = 34, align = Enum.TextXAlignment.Center })
-live.status = { value = statusLabel, pill = statusPill }
+local statusPill = UI.frame(top, { size = UDim2.new(0, statusW, 0, 62), color = T.card, round = 16, stroke = T.ok })
+local statusEmoji = UI.text(statusPill, "😊", { size = 26, h = 62, width = UDim2.new(0, 40, 1, 0), position = UDim2.new(0, 6, 0, 0), align = Enum.TextXAlignment.Center, wrap = false })
+local statusLabel = UI.text(statusPill, "TOUT VA BIEN", { size = 12, bold = true, h = 62, position = UDim2.new(0, 46, 0, 0), width = UDim2.new(1, -50, 1, 0) })
+live.status = { value = statusLabel, emoji = statusEmoji, pill = statusPill }
 
--- Qui consulte-t-on ? (propriétaire / visite)
 local ctxLabel = UI.text(top, "", { size = 11, color = T.muted, h = 40, width = UDim2.new(0, ctxWidth, 1, 0), align = Enum.TextXAlignment.Right })
 
 --------------------------------------------------------------------------------
--- Panneaux
+-- Panneaux et menu
 --------------------------------------------------------------------------------
 local panelDefs = {
-	{ id = "dashboard", label = "Tableau de bord", module = "Dashboard" },
-	{ id = "build", label = "Construction", module = "Build" },
-	{ id = "hardware", label = "Matériel", module = "Hardware" },
-	{ id = "network", label = "Réseau", module = "Network" },
-	{ id = "research", label = "Recherche", module = "Research" },
-	{ id = "employees", label = "Employés", module = "Employees" },
-	{ id = "finance", label = "Finances", module = "Finance" },
-	{ id = "business", label = "Services & contrats", module = "Business" },
-	{ id = "stats", label = "Statistiques", module = "Stats" },
-	{ id = "social", label = "Social & classements", module = "Social" },
-	{ id = "shop", label = "Boutique cosmétique", module = "Shop" },
+	{ id = "dashboard", label = "Tableau de bord", icon = "🏠", color = Palette.electric, module = "Dashboard" },
+	{ id = "build", label = "Construction", icon = "🔨", color = Palette.orange, module = "Build" },
+	{ id = "hardware", label = "Matériel", icon = "🖥️", color = Palette.mint, module = "Hardware" },
+	{ id = "network", label = "Réseau", icon = "🌐", color = Palette.turquoise, module = "Network" },
+	{ id = "research", label = "Recherche", icon = "🔬", color = Palette.violet, module = "Research" },
+	{ id = "employees", label = "Employés", icon = "🧑‍🔧", color = Palette.coral, module = "Employees" },
+	{ id = "finance", label = "Finances", icon = "💰", color = Palette.yellow, module = "Finance" },
+	{ id = "business", label = "Services & contrats", icon = "📜", color = Palette.sky, module = "Business" },
+	{ id = "stats", label = "Statistiques", icon = "📊", color = Palette.mint, module = "Stats" },
+	{ id = "social", label = "Social & classements", icon = "🏆", color = Palette.orange, module = "Social" },
+	{ id = "shop", label = "Boutique cosmétique", icon = "🎨", color = Palette.coral, module = "Shop" },
 }
 
 local modules = {}
@@ -95,28 +99,32 @@ for _, d in ipairs(panelDefs) do
 	end
 end
 
-local panelWidth = compact and math.floor(viewport.X * 0.62) or 640
-local nav = UI.frame(root, { size = UDim2.new(0, 168, 1, -64), position = UDim2.new(0, 0, 0, 56), color = T.surface })
+local navW = compact and 150 or 188
+local nav = UI.scroll(root, { size = UDim2.new(0, navW, 1, -TOP_H - 10), position = UDim2.new(0, 8, 0, TOP_H + 6), gap = 6 })
 nav.Name = "Nav"
-UI.pad(nav, 8, 10, 8, 8)
-UI.listLayout(nav, 4)
+nav.Active = true
+nav.ScrollBarThickness = 0
 
-nav.Active = true -- les clics sur l'interface ne doivent pas traverser vers le monde (construction)
-top.Active = true
-local panelFrame = UI.frame(root, { size = UDim2.new(0, panelWidth, 1, -128), position = UDim2.new(0, 176, 0, 64), color = T.surface, round = true, stroke = true })
+local panelWidth = compact and math.floor(viewport.X * 0.62) or 660
+local panelFrame = UI.frame(root, { size = UDim2.new(0, panelWidth, 1, -TOP_H - 22), position = UDim2.new(0, navW + 18, 0, TOP_H + 8), color = T.surface, round = 22 })
 panelFrame.Name = "Panel"
 panelFrame.Visible = false
 panelFrame.Active = true
-local panelTitle = UI.text(panelFrame, "", { size = 15, bold = true, h = 40, position = UDim2.new(0, 14, 0, 0), width = UDim2.new(1, -60, 0, 40) })
-UI.button(panelFrame, "✕", function()
-	panelFrame.Visible = false
-end, { size = UDim2.new(0, 28, 0, 28), position = UDim2.new(1, -36, 0, 6) })
-local body = UI.scroll(panelFrame, { size = UDim2.new(1, -16, 1, -52), position = UDim2.new(0, 8, 0, 44), gap = 8 })
+local panelStroke = UI.stroke(panelFrame, T.accent, 4)
+local titleBar = UI.frame(panelFrame, { size = UDim2.new(1, 0, 0, 50), color = T.accent, round = 18 })
+UI.accent(titleBar, "BackgroundColor3")
+local panelTitle = UI.text(titleBar, "", { size = 18, bold = true, color = Color3.new(1, 1, 1), h = 50, position = UDim2.new(0, 16, 0, 0), width = UDim2.new(1, -70, 1, 0), wrap = false })
+local body = UI.scroll(panelFrame, { size = UDim2.new(1, -20, 1, -64), position = UDim2.new(0, 10, 0, 58), gap = 10 })
 
 local current
 local liveCallbacks = {}
 local navButtons = {}
-local rendering = false
+local setNavActive
+
+UI.button(titleBar, "✕", function()
+	panelFrame.Visible = false
+	setNavActive()
+end, { size = UDim2.new(0, 34, 0, 34), position = UDim2.new(1, -42, 0, 8), style = "danger" })
 
 local function renderPanel()
 	if not current or not modules[current] or not Store.state then
@@ -138,24 +146,25 @@ local function renderPanel()
 		end,
 		close = function()
 			panelFrame.Visible = false
+			setNavActive()
 		end,
-		open = nil,
 	}
 	local ok, err = pcall(modules[current].render, body, ctx)
 	if not ok then
 		warn("[UI] " .. current .. " : " .. tostring(err))
-		UI.text(body, "Erreur d'affichage de ce panneau.", { color = T.error })
+		UI.text(body, "😵 Oups, ce panneau a un souci d'affichage.", { color = T.error })
 	end
 	task.defer(function()
 		body.CanvasPosition = scrollPos
 	end)
 end
 
-local function setNavActive()
-	for id, b in pairs(navButtons) do
+function setNavActive()
+	for id, entry in pairs(navButtons) do
 		local active = (id == current) and panelFrame.Visible
-		b.BackgroundColor3 = active and T.surface3 or T.surface
-		b.TextColor3 = active and T.accent or T.text
+		entry.button.BackgroundColor3 = active and entry.color:Lerp(Color3.new(1, 1, 1), 0.55) or Color3.new(1, 1, 1)
+		entry.button.TextColor3 = T.text
+		entry.stroke.Color = active and UI.shade(entry.color, 0.7) or entry.color
 	end
 end
 
@@ -165,44 +174,55 @@ local function openPanel(id, force)
 		setNavActive()
 		return
 	end
+	local wasVisible = panelFrame.Visible
 	current = id
 	for _, d in ipairs(panelDefs) do
 		if d.id == id then
-			panelTitle.Text = d.label
+			panelTitle.Text = d.icon .. "  " .. d.label
 		end
 	end
 	panelFrame.Visible = true
 	body.CanvasPosition = Vector2.new()
 	renderPanel()
 	setNavActive()
+	if not wasVisible then
+		UI.popOpen(panelFrame)
+	end
 end
 
-for _, d in ipairs(panelDefs) do
+for i, d in ipairs(panelDefs) do
 	local b = Instance.new("TextButton")
 	b.AutoButtonColor = false
-	b.Size = UDim2.new(1, 0, 0, 34)
-	b.BackgroundColor3 = T.surface
+	b.Size = UDim2.new(1, -4, 0, 40)
+	b.BackgroundColor3 = Color3.new(1, 1, 1)
 	b.BorderSizePixel = 0
-	b.Text = "  " .. d.label
+	b.Text = d.icon .. "  " .. d.label
 	b.TextXAlignment = Enum.TextXAlignment.Left
 	b.Font = T.fontBold
-	b.TextSize = 12
+	b.TextSize = 14
 	b.TextColor3 = T.text
-	UI.corner(b)
+	b.LayoutOrder = i
+	UI.pad(b, 12, 0, 6, 0)
+	UI.corner(b, 14)
+	local stroke = UI.stroke(b, d.color, 3)
+	local scale = Instance.new("UIScale")
+	scale.Parent = b
 	b.Parent = nav
 	b.MouseButton1Click:Connect(function()
 		openPanel(d.id)
 	end)
 	b.MouseEnter:Connect(function()
-		if current ~= d.id or not panelFrame.Visible then
-			b.BackgroundColor3 = T.surface2
-		end
+		TweenService:Create(scale, TweenInfo.new(0.12), { Scale = 1.05 }):Play()
 	end)
-	b.MouseLeave:Connect(setNavActive)
-	navButtons[d.id] = b
+	b.MouseLeave:Connect(function()
+		TweenService:Create(scale, TweenInfo.new(0.15), { Scale = 1 }):Play()
+	end)
+	b.MouseButton1Down:Connect(function()
+		TweenService:Create(scale, TweenInfo.new(0.07), { Scale = 0.94 }):Play()
+	end)
+	navButtons[d.id] = { button = b, color = d.color, stroke = stroke }
 end
-UI.text(nav, "Tab : vue aérienne", { size = 11, color = T.muted, h = 16, order = 99 })
-UI.text(nav, "R : pivoter · X : annuler", { size = 11, color = T.muted, h = 16, order = 100 })
+UI.text(nav, "⌨️ Tab : vue aérienne\nR : pivoter · X : annuler", { size = 11, color = T.muted, order = 99 })
 
 -- Ouvre un panneau depuis un autre module
 _G.DCTOpenPanel = openPanel
@@ -210,15 +230,14 @@ _G.DCTOpenPanel = openPanel
 --------------------------------------------------------------------------------
 -- Barre d'aide à la construction (bas d'écran)
 --------------------------------------------------------------------------------
-local hint = UI.frame(root, { size = UDim2.new(0, 520, 0, 40), position = UDim2.new(0.5, 90, 1, -52), anchor = Vector2.new(0.5, 0), color = T.surface, round = true, stroke = true })
+local hint = UI.frame(root, { size = UDim2.new(0, 560, 0, 48), position = UDim2.new(0.5, 90, 1, -62), anchor = Vector2.new(0.5, 0), color = Palette.yellow, round = 18, stroke = UI.shade(Palette.yellow, 0.7) })
 hint.Visible = false
 hint.Active = true
-local hintText = UI.text(hint, "", { size = 12, h = 40, position = UDim2.new(0, 14, 0, 0), width = UDim2.new(1, -110, 1, 0) })
-UI.button(hint, "Terminer", function()
+local hintText = UI.text(hint, "", { size = 12, bold = true, color = Palette.ink, h = 48, position = UDim2.new(0, 16, 0, 0), width = UDim2.new(1, -130, 1, 0) })
+UI.button(hint, "Terminer ✔", function()
 	Store.setBuild(nil)
-end, { size = UDim2.new(0, 84, 0, 28), position = UDim2.new(1, -92, 0, 6), style = "primary" })
+end, { size = UDim2.new(0, 104, 0, 34), position = UDim2.new(1, -112, 0, 7), style = "primary" })
 
-local Catalog = require(Shared.Catalog)
 local function updateHint()
 	local b = Store.build
 	hint.Visible = b ~= nil
@@ -227,43 +246,45 @@ local function updateHint()
 	end
 	if b.kind == "place" then
 		local def = Catalog.get(b.item)
-		hintText.Text = string.format("Pose : %s (%s) — clic gauche pour poser · R pivoter · X annuler", def.name, Util.formatMoney(def.price))
+		hintText.Text = string.format("🏗️ Pose : %s (%s) — clic pour poser · R pivoter · X annuler", def.name, Util.formatMoney(def.price))
+		UI.popOpen(hint)
 	elseif b.kind == "move" then
-		hintText.Text = "Déplacer : cliquez un équipement puis sa nouvelle position · R pivoter"
+		hintText.Text = "🚚 Déplacer : cliquez un équipement puis sa nouvelle place · R pivoter"
 	elseif b.kind == "delete" then
-		hintText.Text = "Vendre : cliquez un équipement pour le revendre (55% de sa valeur)"
+		hintText.Text = "💸 Vendre : cliquez un équipement pour le revendre (55% de sa valeur)"
 	elseif b.kind == "link" then
-		hintText.Text = "Câbler (" .. Catalog.get(b.cable).name .. ") : cliquez la source (rack/switch) puis la cible (switch/routeur)"
+		hintText.Text = "🔌 Câbler (" .. Catalog.get(b.cable).name .. ") : cliquez la source puis la cible"
 	else
-		hintText.Text = "Inspection : cliquez un rack pour voir son contenu"
+		hintText.Text = "🔍 Inspection : cliquez un rack pour voir son contenu"
 	end
 end
 
 --------------------------------------------------------------------------------
--- Toasts
+-- Toasts à emojis
 --------------------------------------------------------------------------------
-local toastHost = UI.frame(root, { size = UDim2.new(0, 380, 0, 300), position = UDim2.new(0.5, 90, 0, 64), anchor = Vector2.new(0.5, 0), color = T.bg })
+local toastHost = UI.frame(root, { size = UDim2.new(0, 420, 0, 320), position = UDim2.new(0.5, 90, 0, TOP_H + 10), anchor = Vector2.new(0.5, 0) })
 toastHost.BackgroundTransparency = 1
-local tl = UI.listLayout(toastHost, 6)
+local tl = UI.listLayout(toastHost, 8)
 tl.HorizontalAlignment = Enum.HorizontalAlignment.Center
 
+local TOAST_ICON = { ok = "✅", warn = "⚠️", error = "❌", info = "💡" }
+local TOAST_COLOR = { ok = Palette.mint, warn = Palette.orange, error = Palette.coral, info = Palette.sky }
+
 Store.toasts:connect(function(text, kind)
-	local color = UI.statusColor(kind == "info" and "x" or kind)
-	if kind == "info" then
-		color = T.accent
-	end
-	local f = UI.frame(toastHost, { size = UDim2.new(1, 0, 0, 0), color = T.surface2, round = true, stroke = true, auto = true })
-	f.BackgroundTransparency = 1
+	local color = TOAST_COLOR[kind] or Palette.sky
+	local f = UI.frame(toastHost, { size = UDim2.new(1, 0, 0, 0), color = Color3.new(1, 1, 1), round = 16, stroke = color, auto = true })
 	local sk = f:FindFirstChildOfClass("UIStroke")
 	if sk then
-		sk.Color = color
+		sk.Thickness = 3.5
 	end
-	local lbl = UI.text(f, text, { size = 12, width = UDim2.new(1, -20, 0, 0) })
-	lbl.Position = UDim2.new(0, 14, 0, 0)
-	UI.pad(f, 0, 8, 0, 8)
-	TweenService:Create(f, TweenInfo.new(0.2), { BackgroundTransparency = 0 }):Play()
+	UI.text(f, (TOAST_ICON[kind] or "💡") .. "  " .. text, { size = 12, bold = true, width = UDim2.new(1, 0, 0, 0) })
+	UI.pad(f, 12, 9, 12, 9)
+	local sc = Instance.new("UIScale")
+	sc.Scale = 0.6
+	sc.Parent = f
+	TweenService:Create(sc, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 	task.delay(4.5, function()
-		local tw = TweenService:Create(f, TweenInfo.new(0.3), { BackgroundTransparency = 1 })
+		local tw = TweenService:Create(sc, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.In), { Scale = 0 })
 		tw:Play()
 		tw.Completed:Wait()
 		f:Destroy()
@@ -271,7 +292,7 @@ Store.toasts:connect(function(text, kind)
 end)
 
 --------------------------------------------------------------------------------
--- Mise à jour live de la barre supérieure
+-- Mise à jour en direct de la barre supérieure
 --------------------------------------------------------------------------------
 local function updateTop(sim)
 	local st = Store.state
@@ -281,15 +302,16 @@ local function updateTop(sim)
 	local L = live
 	L.money.value.Text = Util.formatMoney(sim.money)
 	L.money.value.TextColor3 = sim.money < 0 and T.error or T.text
-	L.money.sub.Text = Tiers.get(st.tier).short .. " · Rép. " .. math.floor(sim.rep)
+	L.money.sub.Text = Tiers.get(st.tier).short .. " · ⭐ " .. math.floor(sim.rep)
 	L.income.value.Text = Util.formatMoney(sim.revenueH)
 	L.income.value.TextColor3 = sim.netH >= 0 and T.ok or T.error
 	L.income.sub.Text = "net " .. (sim.netH >= 0 and "+" or "") .. Util.formatMoney(sim.netH) .. "/h"
 	L.power.value.Text = Util.formatPower(sim.power.demandW)
 	L.power.value.TextColor3 = sim.power.factor < 1 and T.error or T.text
-	L.power.sub.Text = "capacité " .. Util.formatPower(sim.power.supplyW)
+	L.power.sub.Text = "max " .. Util.formatPower(sim.power.supplyW)
 	L.temp.value.Text = Util.formatTemp(sim.maxTemp)
 	L.temp.value.TextColor3 = sim.maxTemp >= 45 and T.error or (sim.maxTemp >= 35 and T.warn or T.text)
+	L.temp.icon.Text = sim.maxTemp >= 45 and "🔥" or (sim.maxTemp >= 35 and "🥵" or "🌡️")
 	L.temp.sub.Text = "moy. " .. Util.formatTemp(sim.avgTemp)
 	L.servers.value.Text = sim.servers.online .. " / " .. sim.servers.total
 	L.servers.value.TextColor3 = sim.servers.failed > 0 and T.warn or T.text
@@ -299,12 +321,14 @@ local function updateTop(sim)
 	L.bw.value.Text = Util.formatBandwidth(sim.cap.bw)
 	L.bw.sub.Text = "latence " .. math.floor(sim.latency) .. " ms"
 	local kind = sim.overall
-	local label = kind == "error" and "CRITIQUE" or (kind == "warn" and "ATTENTION" or "NOMINAL")
-	L.status.value.Text = label
+	L.status.value.Text = kind == "error" and "ALERTE !" or (kind == "warn" and "ATTENTION" or "TOUT VA BIEN")
+	L.status.emoji.Text = kind == "error" and "🚨" or (kind == "warn" and "😟" or "😊")
 	local c = UI.statusColor(kind)
 	L.status.value.TextColor3 = c
-	L.status.pill.BackgroundColor3 = c
-	L.status.pill.BackgroundTransparency = 0.82
+	local stroke = L.status.pill:FindFirstChildOfClass("UIStroke")
+	if stroke then
+		stroke.Color = c
+	end
 end
 
 local function updateCtx()
@@ -313,7 +337,7 @@ local function updateCtx()
 		return
 	end
 	local roles = { "Visiteur", "Opérateur", "Gestionnaire", "Propriétaire" }
-	ctxLabel.Text = (c.own and "Votre datacenter" or ("Datacenter de " .. c.ownerName)) .. "\n" .. roles[c.role]
+	ctxLabel.Text = (c.own and "🏡 Votre datacenter" or ("👋 Chez " .. c.ownerName)) .. "\n" .. roles[c.role]
 end
 
 local lastTheme
@@ -328,6 +352,7 @@ local function applyTheme()
 		local c = Cosmetics.get(id)
 		if c and c.accent then
 			UI.setAccent(c.accent)
+			panelStroke.Color = c.accent
 		end
 	end
 end

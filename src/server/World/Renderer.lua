@@ -13,6 +13,8 @@ local Cosmetics = require(Shared.Cosmetics)
 local Layout = require(Shared.Layout)
 local ModelFactory = require(Shared.ModelFactory)
 local Tiers = require(Shared.Tiers)
+local RoomBuilder = require(script.Parent.RoomBuilder)
+local Scenery = require(script.Parent.Scenery)
 
 local Renderer = {}
 
@@ -51,117 +53,13 @@ local function skinOf(dc)
 	return dc.state.cosmetics.equipped.skin
 end
 
--- Salle : sol, grille, murs avec porte, éclairage, enseigne
-local function buildRoom(dc, idx)
-	local st = dc.state
-	local room = st.rooms[idx]
-	local style = Tiers.get(st.tier).style
-	local origin = Layout.roomOrigin(dc.plotIndex, idx)
-	local W, D = room.w * CELL, room.d * CELL
-	local m = Instance.new("Model")
-	m.Name = "Room_" .. idx
-
-	mkPart(m, "Floor", Vector3.new(W, 1, D), CFrame.new(origin.X + W / 2, Config.FLOOR_Y - 0.5, origin.Z + D / 2), style.floor, style.material)
-
-	-- Grille de construction (affichée par le client en mode construction)
-	local floor = m.Floor
-	local gui = Instance.new("SurfaceGui")
-	gui.Name = "GridGui"
-	gui.Face = Enum.NormalId.Top
-	gui.Adornee = floor
-	gui.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
-	gui.CanvasSize = Vector2.new(room.w * 40, room.d * 40)
-	gui.LightInfluence = 0
-	gui.Enabled = false
-	gui.Parent = floor
-	for i = 0, room.w do
-		local f = Instance.new("Frame")
-		f.BackgroundColor3 = style.trim
-		f.BackgroundTransparency = 0.55
-		f.BorderSizePixel = 0
-		f.Size = UDim2.new(0, 2, 1, 0)
-		f.Position = UDim2.new(0, i * 40 - 1, 0, 0)
-		f.Parent = gui
-	end
-	for j = 0, room.d do
-		local f = Instance.new("Frame")
-		f.BackgroundColor3 = style.trim
-		f.BackgroundTransparency = 0.55
-		f.BorderSizePixel = 0
-		f.Size = UDim2.new(1, 0, 0, 2)
-		f.Position = UDim2.new(0, 0, 0, j * 40 - 1)
-		f.Parent = gui
-	end
-
-	-- Murs (la porte est au milieu du mur sud, z = D)
-	local h = Config.WALL_H
-	local t = 1
-	local wallColor, wallMat = style.wall, style.wallMat
-	local wallExtra = wallMat == Enum.Material.Glass and { Transparency = 0.55 } or nil
-	local y = Config.FLOOR_Y + h / 2
-	mkPart(m, "WallN", Vector3.new(W + t * 2, h, t), CFrame.new(origin.X + W / 2, y, origin.Z - t / 2), wallColor, wallMat, wallExtra)
-	mkPart(m, "WallW", Vector3.new(t, h, D), CFrame.new(origin.X - t / 2, y, origin.Z + D / 2), wallColor, wallMat, wallExtra)
-	mkPart(m, "WallE", Vector3.new(t, h, D), CFrame.new(origin.X + W + t / 2, y, origin.Z + D / 2), wallColor, wallMat, wallExtra)
-	local doorW = 8
-	local segW = (W - doorW) / 2
-	mkPart(m, "WallSL", Vector3.new(segW, h, t), CFrame.new(origin.X + segW / 2, y, origin.Z + D + t / 2), wallColor, wallMat, wallExtra)
-	mkPart(m, "WallSR", Vector3.new(segW, h, t), CFrame.new(origin.X + W - segW / 2, y, origin.Z + D + t / 2), wallColor, wallMat, wallExtra)
-	mkPart(m, "DoorTop", Vector3.new(doorW, h - 9, t), CFrame.new(origin.X + W / 2, Config.FLOOR_Y + 9 + (h - 9) / 2, origin.Z + D + t / 2), wallColor, wallMat, wallExtra)
-	-- Bandeau lumineux de niveau
-	mkPart(m, "Trim", Vector3.new(W + t * 2, 0.5, 0.2), CFrame.new(origin.X + W / 2, Config.FLOOR_Y + h - 0.5, origin.Z + 0.1), style.trim, Enum.Material.Neon, { CanCollide = false })
-
-	-- Éclairage de plafond (luminaires)
-	local step = 6 * CELL
-	local nx, nz = math.max(1, math.floor(W / step + 0.5)), math.max(1, math.floor(D / step + 0.5))
-	for i = 1, nx do
-		for j = 1, nz do
-			local lx = origin.X + (i - 0.5) * (W / nx)
-			local lz = origin.Z + (j - 0.5) * (D / nz)
-			local lamp = mkPart(m, "Lamp", Vector3.new(4, 0.3, 1.2), CFrame.new(lx, Config.FLOOR_Y + h - 0.3, lz), Color3.fromRGB(235, 245, 255), Enum.Material.Neon, { CanCollide = false })
-			local light = Instance.new("PointLight")
-			light.Range = math.min(40, 18 + st.tier * 4)
-			light.Brightness = 0.9
-			light.Color = Color3.fromRGB(225, 235, 255)
-			light.Shadows = false
-			light.Parent = lamp
-		end
-	end
-
-	-- Enseigne de salle
-	local sign = mkPart(m, "Sign", Vector3.new(10, 2.2, 0.3), CFrame.new(origin.X + W / 2, Config.FLOOR_Y + h + 1.6, origin.Z + D + 0.4), Color3.fromRGB(12, 14, 18), Enum.Material.SmoothPlastic, { CanCollide = false })
-	local sg = Instance.new("SurfaceGui")
-	sg.Face = Enum.NormalId.Front
-	sg.Parent = sign
-	local lbl = Instance.new("TextLabel")
-	lbl.Size = UDim2.fromScale(1, 1)
-	lbl.BackgroundTransparency = 1
-	lbl.Font = Enum.Font.GothamBold
-	lbl.TextScaled = true
-	lbl.TextColor3 = style.trim
-	lbl.Text = string.format("SALLE %d", idx)
-	lbl.Parent = sg
-	-- (face -Z vers le sud => on tourne l'enseigne pour qu'elle regarde la sortie)
-	sign.CFrame = CFrame.new(sign.Position) * CFrame.Angles(0, math.pi, 0)
-
-	-- Décoration cosmétique (salle de départ)
-	if idx == 1 then
-		local decorId = st.cosmetics.equipped.decor
-		if decorId and decorId ~= "decor_none" then
-			local deco = ModelFactory.build(decorId, { skin = skinOf(dc) })
-			deco:PivotTo(CFrame.new(origin.X + W - 6, Config.FLOOR_Y + 0.1, origin.Z + 3))
-			deco.Parent = m
-		end
-	end
-	return m
-end
-
 function Renderer.refreshRoom(dc, idx)
 	local roomsFolder = dc.folder.Rooms
 	local old = roomsFolder:FindFirstChild("Room_" .. idx)
 	if old then
 		old:Destroy()
 	end
-	local m = buildRoom(dc, idx)
+	local m = RoomBuilder.build(dc, idx)
 	m.Parent = roomsFolder
 	-- Les équipements restent valides (une salle ne rétrécit jamais)
 end
@@ -170,6 +68,8 @@ function Renderer.refreshAllRooms(dc)
 	for i = 1, #dc.state.rooms do
 		Renderer.refreshRoom(dc, i)
 	end
+	-- Les bâtiments décoratifs évoluent avec le niveau
+	Scenery.buildExterior(dc)
 end
 
 local function placeModel(dc, b, model)
@@ -278,7 +178,7 @@ function Renderer.updateCables(dc)
 					segment(folder, p1, p2, color, mat, thick)
 					segment(folder, p2, p3, color, mat, thick)
 				else
-					local top = Config.FLOOR_Y + Config.WALL_H + 2
+					local top = Config.FLOOR_Y + 18
 					local p0 = Vector3.new(a.X, y, a.Z)
 					local p1 = Vector3.new(a.X, top, a.Z)
 					local p2 = Vector3.new(c.X, top, a.Z)
@@ -350,7 +250,7 @@ function Renderer.initPlot(dc)
 
 	local origin = Layout.plotOrigin(dc.plotIndex)
 	local size = Layout.plotSize()
-	mkPart(folder, "Ground", Vector3.new(size.X, 1, size.Z), CFrame.new(origin.X + size.X / 2, 0, origin.Z + size.Z / 2), Color3.fromRGB(44, 48, 56), Enum.Material.Asphalt)
+	Scenery.buildPlot(dc)
 
 	-- Point d'apparition devant la porte de la salle 1
 	local room1 = dc.state.rooms[1]
@@ -365,23 +265,6 @@ function Renderer.initPlot(dc)
 	spawn.CFrame = CFrame.new(ro.X + room1.w * CELL / 2, 1.5, ro.Z + room1.d * CELL + 9) * CFrame.Angles(0, math.pi, 0)
 	spawn.Parent = folder
 	dc.spawn = spawn
-
-	-- Panneau au nom du propriétaire
-	local board = mkPart(folder, "NameBoard", Vector3.new(24, 5, 0.5), CFrame.new(origin.X + size.X / 2, 4, origin.Z + 3), Color3.fromRGB(14, 16, 20), Enum.Material.SmoothPlastic, { CanCollide = false })
-	local sg = Instance.new("SurfaceGui")
-	sg.Face = Enum.NormalId.Back
-	sg.Parent = board
-	local lbl = Instance.new("TextLabel")
-	lbl.Size = UDim2.fromScale(1, 1)
-	lbl.BackgroundTransparency = 1
-	lbl.Font = Enum.Font.GothamBold
-	lbl.TextScaled = true
-	lbl.TextColor3 = Color3.fromRGB(80, 225, 230)
-	lbl.Text = dc.ownerName .. " — DATA CENTER"
-	lbl.Parent = sg
-	local sg2 = sg:Clone()
-	sg2.Face = Enum.NormalId.Front
-	sg2.Parent = board
 
 	Renderer.refreshAllRooms(dc)
 	for _, b in pairs(dc.state.buildings) do

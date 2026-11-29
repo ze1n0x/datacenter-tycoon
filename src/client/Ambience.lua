@@ -11,6 +11,7 @@ local CollectionService = game:GetService("CollectionService")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 local SoundService = game:GetService("SoundService")
+local TweenService = game:GetService("TweenService")
 
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Util = require(Shared.Util)
@@ -26,7 +27,7 @@ local SOUND_IDS = {
 	alarm = "",
 }
 
-local FAN_RANGE = 110
+local FAN_RANGE = 75
 local LED_RANGE = 90
 local SCREEN_RANGE = 70
 
@@ -97,6 +98,18 @@ local function updateScreens()
 					Util.formatMoney(sim.revenueH)
 				)
 				label.TextColor3 = sim.overall == "error" and Color3.fromRGB(255, 90, 90) or (sim.overall == "warn" and Color3.fromRGB(255, 190, 60) or Color3.fromRGB(80, 235, 190))
+				-- Graphique animé : charge de calcul, électricité, température, réseau
+				local gui = part:FindFirstChild("SurfaceGui")
+				local powerFrac = sim.power.supplyW > 0 and sim.power.demandW / sim.power.supplyW or 0
+				local netFrac = sim.cap.bw > 0 and sim.used.bw / sim.cap.bw or 0
+				local values = { sim.util, powerFrac, room and (room.temp - 18) / 50 or 0, netFrac }
+				for i = 1, 4 do
+					local bar = gui and gui:FindFirstChild("Bar" .. i)
+					if bar then
+						local v = math.clamp(values[i], 0.05, 1)
+						TweenService:Create(bar, TweenInfo.new(0.8, Enum.EasingStyle.Quad), { Size = UDim2.new(0.065, 0, v * 0.8, 0) }):Play()
+					end
+				end
 			end
 		end
 	end
@@ -110,24 +123,37 @@ function Ambience.start()
 	sounds.hum = makeSound(SOUND_IDS.serverHum, 0.5)
 	sounds.fan = makeSound(SOUND_IDS.fanLoop, 0.4)
 
-	RunService.Heartbeat:Connect(function(dt)
+	local fanAccum = 0
+	local lastNear = 0
+	RunService.Heartbeat:Connect(function(rawDt)
 		local cam = Workspace.CurrentCamera
 		if not cam then
 			return
 		end
+		-- Les ventilateurs sont animés à ~30 Hz : suffisant à l'oeil et deux fois moins coûteux
+		fanAccum += rawDt
+		local dt = fanAccum
+		local stepFans = fanAccum >= 1 / 30
+		if stepFans then
+			fanAccum = 0
+		end
 		local camPos = cam.CFrame.Position
 		local nearFans = 0
 		for part in pairs(fans) do
-			if part.Parent and (part.Position - camPos).Magnitude < FAN_RANGE then
+			if stepFans and part.Parent and (part.Position - camPos).Magnitude < FAN_RANGE then
 				if fanRunning(part) then
 					local speed = part:GetAttribute("FanSpeed") or 12
-					part.CFrame = part.CFrame * CFrame.Angles(0, 0, speed * dt)
+					if part:GetAttribute("FanAxis") == "X" then
+						part.CFrame = part.CFrame * CFrame.Angles(speed * dt, 0, 0)
+					else
+						part.CFrame = part.CFrame * CFrame.Angles(0, 0, speed * dt)
+					end
 					nearFans += 1
 				end
 			end
 		end
 
-		ledTimer += dt
+		ledTimer += rawDt
 		if ledTimer >= 0.12 then
 			ledTimer = 0
 			for part in pairs(leds) do
@@ -150,14 +176,17 @@ function Ambience.start()
 			end
 		end
 
-		screenTimer += dt
+		screenTimer += rawDt
 		if screenTimer >= 1 then
 			screenTimer = 0
 			updateScreens()
 		end
 
 		-- Volume sonore proportionnel au nombre de ventilateurs proches
-		local vol = math.clamp(nearFans / 40, 0, 1)
+		if stepFans then
+			lastNear = nearFans
+		end
+		local vol = math.clamp(lastNear / 40, 0, 1)
 		for _, s in pairs(sounds) do
 			if s then
 				s.sound.Volume = s.max * vol

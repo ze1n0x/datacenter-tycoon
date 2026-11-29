@@ -11,17 +11,17 @@ Cosmetics.slots = { "skin", "theme", "decor" }
 
 Cosmetics.items = {
 	-- Skins de serveurs / racks
-	skin_default = { id = "skin_default", slot = "skin", name = "Acier standard", free = true, frame = Color3.fromRGB(34, 38, 46), panel = Color3.fromRGB(58, 64, 76), accent = Color3.fromRGB(70, 200, 255) },
-	skin_carbon = { id = "skin_carbon", slot = "skin", name = "Carbone", priceMoney = 4000, frame = Color3.fromRGB(16, 16, 18), panel = Color3.fromRGB(34, 34, 38), accent = Color3.fromRGB(255, 255, 255) },
-	skin_crimson = { id = "skin_crimson", slot = "skin", name = "Cramoisi", priceMoney = 9000, frame = Color3.fromRGB(60, 14, 18), panel = Color3.fromRGB(96, 26, 32), accent = Color3.fromRGB(255, 80, 80) },
-	skin_arctic = { id = "skin_arctic", slot = "skin", name = "Arctique", priceMoney = 16000, frame = Color3.fromRGB(180, 196, 210), panel = Color3.fromRGB(218, 228, 238), accent = Color3.fromRGB(60, 150, 255) },
-	skin_neon = { id = "skin_neon", slot = "skin", name = "Néon violet", gamePassId = 0, priceMoney = 120000, frame = Color3.fromRGB(26, 12, 44), panel = Color3.fromRGB(48, 22, 80), accent = Color3.fromRGB(200, 90, 255) },
-	skin_gold = { id = "skin_gold", slot = "skin", name = "Or édition limitée", gamePassId = 0, frame = Color3.fromRGB(70, 56, 20), panel = Color3.fromRGB(150, 120, 40), accent = Color3.fromRGB(255, 215, 90) },
+	skin_default = { id = "skin_default", slot = "skin", name = "Bleu ciel", free = true, frame = Color3.fromRGB(84, 160, 255), panel = Color3.fromRGB(255, 248, 236), accent = Color3.fromRGB(255, 210, 63) },
+	skin_carbon = { id = "skin_carbon", slot = "skin", name = "Menthe", priceMoney = 4000, frame = Color3.fromRGB(70, 214, 164), panel = Color3.fromRGB(255, 248, 236), accent = Color3.fromRGB(255, 92, 122) },
+	skin_crimson = { id = "skin_crimson", slot = "skin", name = "Fraise", priceMoney = 9000, frame = Color3.fromRGB(255, 110, 140), panel = Color3.fromRGB(255, 240, 240), accent = Color3.fromRGB(255, 210, 63) },
+	skin_arctic = { id = "skin_arctic", slot = "skin", name = "Barbe à papa", priceMoney = 16000, frame = Color3.fromRGB(190, 160, 255), panel = Color3.fromRGB(255, 244, 252), accent = Color3.fromRGB(80, 220, 230) },
+	skin_neon = { id = "skin_neon", slot = "skin", name = "Violet électrique", gamePassId = 0, priceMoney = 120000, frame = Color3.fromRGB(139, 92, 246), panel = Color3.fromRGB(240, 232, 255), accent = Color3.fromRGB(80, 255, 200) },
+	skin_gold = { id = "skin_gold", slot = "skin", name = "Or édition limitée", gamePassId = 0, frame = Color3.fromRGB(255, 190, 40), panel = Color3.fromRGB(255, 246, 214), accent = Color3.fromRGB(255, 92, 122) },
 
 	-- Thèmes d'interface
-	theme_default = { id = "theme_default", slot = "theme", name = "Cyan supervision", free = true, accent = Color3.fromRGB(56, 214, 224) },
-	theme_green = { id = "theme_green", slot = "theme", name = "Vert terminal", priceMoney = 3000, accent = Color3.fromRGB(80, 230, 130) },
-	theme_amber = { id = "theme_amber", slot = "theme", name = "Ambre", priceMoney = 3000, accent = Color3.fromRGB(255, 176, 56) },
+	theme_default = { id = "theme_default", slot = "theme", name = "Bleu électrique", free = true, accent = Color3.fromRGB(61, 123, 255) },
+	theme_green = { id = "theme_green", slot = "theme", name = "Menthe", priceMoney = 3000, accent = Color3.fromRGB(40, 200, 150) },
+	theme_amber = { id = "theme_amber", slot = "theme", name = "Ambre", priceMoney = 3000, accent = Color3.fromRGB(255, 150, 50) },
 	theme_violet = { id = "theme_violet", slot = "theme", name = "Violet", gamePassId = 0, priceMoney = 60000, accent = Color3.fromRGB(176, 120, 255) },
 	theme_rose = { id = "theme_rose", slot = "theme", name = "Rose", gamePassId = 0, priceMoney = 60000, accent = Color3.fromRGB(255, 110, 170) },
 

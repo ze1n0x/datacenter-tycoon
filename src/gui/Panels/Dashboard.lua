@@ -51,7 +51,13 @@ function Dashboard.render(body, ctx)
 	-- Niveau d'entreprise
 	local card = UI.card(body)
 	UI.text(card, "NIVEAU " .. st.tier .. " / " .. Tiers.max(), { size = 10, bold = true, color = T.muted, h = 14 })
-	UI.text(card, tier.name, { size = 18, bold = true, h = 26 })
+	local tierIcons = { "🛖", "🏠", "🏢", "🏫", "🚀" }
+	UI.text(card, tierIcons[st.tier] .. "  " .. tier.name, { size = 18, bold = true, h = 28 })
+	local cs = card:FindFirstChildOfClass("UIStroke")
+	if cs then
+		cs.Color = tier.style.trim
+		cs.Thickness = 4
+	end
 	UI.text(card, tier.desc, { size = 12, color = T.muted })
 	local nextT = Tiers.list[st.tier + 1]
 	if nextT then

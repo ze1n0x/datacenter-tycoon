@@ -7,6 +7,8 @@ local Catalog = require(Shared.Catalog)
 local Research = require(Shared.Research)
 local Util = require(Shared.Util)
 local Tiers = require(Shared.Tiers)
+local Palette = require(Shared.Palette)
+local ModelFactory = require(Shared.ModelFactory)
 local Store = require(Shared.ClientCore.Store)
 
 local UI = require(script.Parent.Parent.UI)
@@ -77,28 +79,80 @@ function Common.statsText(it)
 	return table.concat(parts, "  ·  ")
 end
 
--- Carte d'article avec bouton d'action. opts = { action, onAction, style, disabledReason }
+-- Vignettes illustrées : modèle 3D réel (ViewportFrame) pour les équipements, icône colorée pour les composants
+local ICONS = { cpu = "🧠", gpu = "🎮", ram = "🧩", storage = "💾", server = "🖥️", cable = "🔌" }
+local templates = {}
+
+local function categoryColor(item)
+	if item.cat == "server" then
+		return Palette.family[item.family] or Palette.mint
+	end
+	return Palette.category[item.cat] or (item.cat == "cpu" and Palette.violet) or (item.cat == "gpu" and Palette.coral) or (item.cat == "ram" and Palette.turquoise) or (item.cat == "storage" and Palette.orange) or (item.cat == "cable" and Palette.sky) or Palette.sky
+end
+
+local function thumbnail(parent, item)
+	local color = categoryColor(item)
+	local box = UI.frame(parent, { size = UDim2.fromOffset(72, 72), color = color:Lerp(Color3.new(1, 1, 1), 0.6), round = 16, stroke = color })
+	if Palette.category[item.cat] then
+		local tpl = templates[item.id]
+		if not tpl then
+			tpl = ModelFactory.build(item.id, {})
+			ModelFactory.strip(tpl)
+			templates[item.id] = tpl
+		end
+		local vp = Instance.new("ViewportFrame")
+		vp.Size = UDim2.fromScale(1, 1)
+		vp.BackgroundTransparency = 1
+		vp.Ambient = Color3.fromRGB(200, 200, 205)
+		vp.LightColor = Color3.new(1, 1, 1)
+		vp.Parent = box
+		local model = tpl:Clone()
+		model.Parent = vp
+		local cam = Instance.new("Camera")
+		cam.FieldOfView = 40
+		cam.Parent = vp
+		vp.CurrentCamera = cam
+		local cf, size = model:GetBoundingBox()
+		local dist = math.max(size.X, size.Y, size.Z) * 1.9 + 2
+		cam.CFrame = CFrame.lookAt(cf.Position + Vector3.new(0.55, 0.4, -1).Unit * dist, cf.Position)
+	else
+		UI.text(box, ICONS[item.cat] or "📦", { size = 34, h = 72, align = Enum.TextXAlignment.Center, wrap = false })
+	end
+	return box
+end
+
+-- Carte d'article avec bouton d'action. opts = { action, onAction, style, disabled, note }
 function Common.itemCard(parent, item, opts)
 	opts = opts or {}
 	local lock = Common.lockReason(item)
-	local card = UI.card(parent, { gap = 4 })
-	local head = UI.frame(card, { size = UDim2.new(1, 0, 0, 24), color = T.surface2 })
+	local card = UI.card(parent, { gap = 6 })
+	local row = UI.frame(card, { size = UDim2.new(1, 0, 0, 0), auto = true, color = T.card })
+	row.BackgroundTransparency = 1
+	local icon = thumbnail(row, item)
+	icon.Position = UDim2.new(0, 0, 0, 0)
+	local col = UI.vstack(row, { gap = 3 })
+	col.Position = UDim2.new(0, 82, 0, 0)
+	col.Size = UDim2.new(1, -82, 0, 0)
+	local minH = Instance.new("UISizeConstraint")
+	minH.MinSize = Vector2.new(0, 72)
+	minH.Parent = col
+	local head = UI.frame(col, { size = UDim2.new(1, 0, 0, 24), color = T.card })
 	head.BackgroundTransparency = 1
-	UI.text(head, item.name, { bold = true, size = 13, h = 24, width = UDim2.new(1, -150, 0, 24), wrap = false })
+	UI.text(head, item.name, { bold = true, size = 14, h = 24, width = UDim2.new(1, -130, 0, 24), wrap = false })
 	local priceText = Util.formatMoney(item.price) .. (item.perCell and " / case" or "")
-	UI.text(head, priceText, { bold = true, size = 13, color = T.accent, h = 24, width = UDim2.new(0, 140, 0, 24), position = UDim2.new(1, -140, 0, 0), align = Enum.TextXAlignment.Right, wrap = false })
-	UI.text(card, Common.statsText(item), { size = 11, color = T.muted })
+	UI.text(head, priceText, { bold = true, size = 14, color = T.accent, h = 24, width = UDim2.new(0, 130, 0, 24), position = UDim2.new(1, -130, 0, 0), align = Enum.TextXAlignment.Right, wrap = false })
+	UI.text(col, Common.statsText(item), { size = 11, color = T.muted })
 	if item.desc then
-		UI.text(card, item.desc, { size = 11, color = Color3.fromRGB(170, 180, 194) })
+		UI.text(col, item.desc, { size = 11, color = T.text })
 	end
 	if opts.action then
-		local row = UI.hstack(card, { h = 28, gap = 8 })
+		local arow = UI.hstack(card, { h = 32, gap = 8 })
 		local disabled = lock ~= nil or opts.disabled
-		UI.button(row, opts.action, opts.onAction, { style = opts.style or "primary", disabled = disabled })
+		UI.button(arow, opts.action, opts.onAction, { style = opts.style or "primary", disabled = disabled })
 		if lock then
-			UI.text(row, lock, { size = 11, color = T.warn, h = 28, width = UDim2.new(0, 220, 0, 28), wrap = false })
+			UI.text(arow, "🔒 " .. lock, { size = 11, color = T.warn, h = 30, width = UDim2.new(0, 260, 0, 30), wrap = false })
 		elseif opts.note then
-			UI.text(row, opts.note, { size = 11, color = T.muted, h = 28, width = UDim2.new(0, 220, 0, 28), wrap = false })
+			UI.text(arow, opts.note, { size = 11, color = T.muted, h = 30, width = UDim2.new(0, 260, 0, 30), wrap = false })
 		end
 	end
 	return card

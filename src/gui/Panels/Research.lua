@@ -73,7 +73,7 @@ function Panel.render(body, ctx)
 			elseif active and active.id == id then
 				UI.pill(head, "EN COURS", T.accent).Position = UDim2.new(1, -78, 0, 1)
 			end
-			UI.text(card, n.desc, { size = 12, color = Color3.fromRGB(180, 190, 204) })
+			UI.text(card, n.desc, { size = 12, color = T.text })
 			UI.text(card, string.format("Coût %s · Durée %s · Niveau %s", Util.formatMoney(n.cost), Util.formatDuration(n.time), Tiers.get(n.tier).short), { size = 11, color = T.muted })
 			if #n.requires > 0 then
 				local names = {}
